@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BONTE APP - Connexion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Style personnalisé pour les polices et les animations */
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+        }
+
+        /* Animation du chargeur */
+        #splash-screen .letter { opacity: 0; animation: fadeInLetter 0.5s forwards; }
+        @keyframes fadeInLetter { to { opacity: 1; } }
+
+        #splash-screen .circle {
+            width: 0px; height: 0px; background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 50%; position: absolute; animation: expandCircle 2s 3s forwards;
+        }
+        @keyframes expandCircle { to { width: 300vmax; height: 300vmax; opacity: 0; } }
+
+        /* Transition de fondu pour les écrans */
+        .screen { transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out; will-change: opacity, transform; }
+        .screen.hidden { opacity: 0; pointer-events: none; transform: scale(0.98); }
+
+        /* Styles et animations pour le panneau de connexion/inscription */
+        #auth-container.right-panel-active .sign-in-container { transform: translateX(100%); }
+        #auth-container.right-panel-active .sign-up-container { transform: translateX(100%); opacity: 1; z-index: 5; animation: show 0.6s; }
+        @keyframes show { 0%, 49.99% { opacity: 0; z-index: 1; } 50%, 100% { opacity: 1; z-index: 5; } }
+        #auth-container.right-panel-active .overlay-container { transform: translateX(-100%); }
+        #auth-container.right-panel-active .overlay { transform: translateX(50%); }
+        #auth-container.right-panel-active .overlay-left { transform: translateX(0); }
+        #auth-container.right-panel-active .overlay-right { transform: translateX(20%); }
+
+        /* Styles RTL pour l'animation du panneau d'authentification */
+        html[dir="rtl"] #auth-container.right-panel-active .sign-in-container,
+        html[dir="rtl"] #auth-container.right-panel-active .sign-up-container { transform: translateX(-100%); }
+        html[dir="rtl"] #auth-container.right-panel-active .overlay-container { transform: translateX(100%); }
+        html[dir="rtl"] #auth-container.right-panel-active .overlay { transform: translateX(-50%); }
+        html[dir="rtl"] #auth-container .overlay-left { transform: translateX(20%); }
+        html[dir="rtl"] #auth-container.right-panel-active .overlay-left { transform: translateX(0); }
+        html[dir="rtl"] #auth-container .overlay-right { transform: translateX(0); }
+        html[dir="rtl"] #auth-container.right-panel-active .overlay-right { transform: translateX(-20%); }
+
+        /* Style pour les notifications (Toast) */
+        .toast {
+            position: fixed; bottom: 1.25rem; right: 1.25rem;
+            padding: 0.75rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+            color: white; transition: transform 0.5s ease-in-out, opacity 0.5s ease-in-out;
+            transform: translateY(150%); opacity: 0; z-index: 100;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        
+        /* Spinner de chargement pour les boutons */
+        .loader {
+            width: 18px; height: 18px; border: 2px solid #FFF; border-bottom-color: transparent;
+            border-radius: 50%; display: inline-block; box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Classe pour désactiver les boutons pendant le chargement */
+        button:disabled { cursor: not-allowed; opacity: 0.7; }
+
+        /* Style pour le modal mot de passe oublié */
+        .modal-backdrop {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center h-screen antialiased">
+
+    <!-- Écran de chargement (Splash Screen) -->
+    <div id="splash-screen" class="screen absolute inset-0 z-50 flex flex-col items-center justify-center bg-gray-900 space-y-8">
+        <h1 class="text-5xl md:text-7xl font-bold tracking-widest uppercase">
+            <span class="letter" style="animation-delay: 0.5s;">B</span><span class="letter" style="animation-delay: 0.7s;">O</span><span class="letter" style="animation-delay: 0.9s;">N</span><span class="letter" style="animation-delay: 1.1s;">T</span><span class="letter" style="animation-delay: 1.3s;">E</span>
+            <span class="letter" style="animation-delay: 1.5s;"> </span>
+            <span class="letter" style="animation-delay: 1.7s;">A</span><span class="letter" style="animation-delay: 1.9s;">P</span><span class="letter" style="animation-delay: 2.1s;">P</span>
+        </h1>
+        <div class="circle"></div>
+    </div>
+
+    <!-- Écran de sélection de la langue -->
+    <div id="language-screen" class="screen absolute inset-0 z-40 flex flex-col items-center justify-center bg-gray-900 hidden">
+        <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl text-center">
+            <h2 class="text-2xl font-bold mb-6" data-key="choose_language">Choisissez votre langue</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <button onclick="selectLanguage('fr')" class="lang-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105">Français</button>
+                <button onclick="selectLanguage('en')" class="lang-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105">English</button>
+                <button onclick="selectLanguage('es')" class="lang-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105">Español</button>
+                <button onclick="selectLanguage('ar')" class="lang-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105">العربية</button>
+                <button onclick="selectLanguage('ln')" class="lang-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105">Lingala</button>
+                <button onclick="selectLanguage('ht')" class="lang-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105">Kreyòl</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Écran de Connexion / Inscription -->
+    <div id="auth-screen" class="screen absolute inset-0 z-30 flex flex-col items-center justify-center bg-gray-900 p-4 hidden">
+        <div id="auth-container" class="bg-white text-gray-800 rounded-2xl shadow-2xl relative overflow-hidden w-full max-w-4xl min-h-[550px]">
+            <!-- Formulaire d'inscription -->
+            <div class="absolute top-0 left-0 h-full w-1/2 opacity-0 z-10 transition-all duration-700 ease-in-out sign-up-container">
+                <form id="signUpForm" class="bg-white h-full flex flex-col justify-center items-center px-10 text-center">
+                    <h1 class="text-3xl font-bold mb-4" data-key="create_account">Créer un compte</h1>
+                    <div class="social-container my-2">
+                        <a href="#" id="googleSignUp" class="social-icon"><img src="https://www.vectorlogo.zone/logos/google/google-icon.svg" class="w-5" alt="Google"></a>
+                        <a href="#" id="facebookSignUp" class="social-icon"><img src="https://www.vectorlogo.zone/logos/facebook/facebook-icon.svg" class="w-5" alt="Facebook"></a>
+                    </div>
+                    <span class="text-sm my-2" data-key="or_email_signup">ou utilisez votre email pour l'inscription</span>
+                    <input type="email" id="signUpEmail" placeholder="Email" required class="bg-gray-100 border-none p-3 my-2 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"/>
+                    <input type="password" id="signUpPassword" placeholder="Mot de passe" required class="bg-gray-100 border-none p-3 my-2 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"/>
+                    <input type="password" id="signUpPasswordConfirm" data-placeholder="confirm_password" placeholder="Confirmez le mot de passe" required class="bg-gray-100 border-none p-3 my-2 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"/>
+                    <button type="submit" id="signUpBtn" class="mt-4 rounded-full bg-indigo-600 text-white font-bold uppercase px-12 py-3 tracking-wider transform hover:scale-105 transition min-w-[150px] h-[48px] flex justify-center items-center">
+                        <span class="btn-text" data-key="signup_btn">S'inscrire</span>
+                        <span class="loader hidden"></span>
+                    </button>
+                </form>
+            </div>
+            <!-- Formulaire de Connexion -->
+            <div class="absolute top-0 left-0 h-full w-1/2 z-20 transition-all duration-700 ease-in-out sign-in-container">
+                 <form id="signInForm" class="bg-white h-full flex flex-col justify-center items-center px-10 text-center">
+                    <h1 class="text-3xl font-bold mb-4" data-key="login_title">Se connecter</h1>
+                    <div class="social-container my-2">
+                        <a href="#" id="googleSignIn" class="social-icon"><img src="https://www.vectorlogo.zone/logos/google/google-icon.svg" class="w-5" alt="Google"></a>
+                        <a href="#" id="facebookSignIn" class="social-icon"><img src="https://www.vectorlogo.zone/logos/facebook/facebook-icon.svg" class="w-5" alt="Facebook"></a>
+                    </div>
+                    <span class="text-sm my-2" data-key="or_email_login">ou utilisez votre compte</span>
+                    <input type="email" id="signInEmail" placeholder="Email" required class="bg-gray-100 border-none p-3 my-2 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"/>
+                    <input type="password" id="signInPassword" placeholder="Mot de passe" required class="bg-gray-100 border-none p-3 my-2 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"/>
+                    <a href="#" id="forgotPasswordLink" class="text-sm my-3 hover:text-indigo-600 transition" data-key="forgot_password">Mot de passe oublié ?</a>
+                    <button type="submit" id="signInBtn" class="mt-2 rounded-full bg-indigo-600 text-white font-bold uppercase px-12 py-3 tracking-wider transform hover:scale-105 transition min-w-[150px] h-[48px] flex justify-center items-center">
+                        <span class="btn-text" data-key="login_btn">Connexion</span>
+                        <span class="loader hidden"></span>
+                    </button>
+                </form>
+            </div>
+            <!-- Panneaux de superposition (Overlay) -->
+            <div class="absolute top-0 left-1/2 w-1/2 h-full overflow-hidden z-40 transition-all duration-700 ease-in-out overlay-container">
+                <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white relative -left-full h-full w-[200%] transform transition-all duration-700 ease-in-out overlay">
+                    <div class="absolute flex items-center justify-center flex-col px-10 text-center top-0 h-full w-1/2 transform transition-all duration-700 ease-in-out overlay-left">
+                        <h1 class="text-3xl font-bold" data-key="welcome_back">Content de vous revoir !</h1>
+                        <p class="text-sm font-light my-4 leading-snug" data-key="login_prompt">Pour rester connecté avec nous, veuillez vous connecter avec vos informations personnelles</p>
+                        <button id="signIn" class="rounded-full border border-white font-bold uppercase px-12 py-3 tracking-wider bg-transparent transform hover:scale-105 transition" data-key="login_btn_alt">Connexion</button>
+                    </div>
+                     <div class="absolute flex items-center justify-center flex-col px-10 text-center top-0 right-0 h-full w-1/2 transform transition-all duration-700 ease-in-out overlay-right">
+                        <h1 class="text-3xl font-bold" data-key="hello_friend">Bonjour, l'ami !</h1>
+                        <p class="text-sm font-light my-4 leading-snug" data-key="signup_prompt">Entrez vos coordonnées et commencez votre voyage avec nous</p>
+                        <button id="signUp" class="rounded-full border border-white font-bold uppercase px-12 py-3 tracking-wider bg-transparent transform hover:scale-105 transition" data-key="signup_btn_alt">S'inscrire</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Écran d'informations utilisateur -->
+    <div id="user-info-screen" class="screen absolute inset-0 z-30 flex flex-col items-center justify-center bg-gray-900 p-4 hidden">
+        <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md">
+            <h2 class="text-2xl font-bold mb-6 text-center" data-key="about_you">Parlez-nous de vous</h2>
+            <form id="userInfoForm" class="space-y-4">
+                <input type="text" id="firstName" data-placeholder="firstname" placeholder="Prénom" required class="bg-gray-700 text-white border-gray-600 border p-3 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="text" id="lastName" data-placeholder="lastname" placeholder="Nom" required class="bg-gray-700 text-white border-gray-600 border p-3 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="number" id="age" data-placeholder="age" placeholder="Âge" required class="bg-gray-700 text-white border-gray-600 border p-3 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="gender" required class="bg-gray-700 text-white border-gray-600 border p-3 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="" disabled selected data-key="select_gender">Sélectionnez votre sexe</option>
+                    <option value="male" data-key="male">Homme</option>
+                    <option value="female" data-key="female">Femme</option>
+                    <option value="other" data-key="other">Autre</option>
+                </select>
+                <button type="submit" class="w-full mt-4 rounded-md bg-indigo-600 text-white font-bold uppercase py-3 transform hover:bg-indigo-700 transition" data-key="continue_btn">Continuer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Écran des conditions d'utilisation -->
+    <div id="terms-screen" class="screen absolute inset-0 z-30 flex flex-col items-center justify-center bg-gray-900 p-4 hidden">
+        <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md text-center">
+            <h2 class="text-3xl font-bold mb-4" data-key="trust_us">Faites-nous confiance</h2>
+            <p class="mb-6 text-gray-400" data-key="terms_text">En continuant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité. Nous protégeons vos données.</p>
+            <button id="agreeButton" class="w-full rounded-md bg-green-500 text-white font-bold uppercase py-3 transform hover:bg-green-600 transition" data-key="agree_btn">Oui, je suis d'accord</button>
+        </div>
+    </div>
+    
+    <!-- Écran d'accueil -->
+    <div id="home-screen" class="screen absolute inset-0 z-20 flex flex-col items-center justify-center bg-gray-900 p-4 hidden">
+        <div class="bg-gray-800 p-6 md:p-8 rounded-2xl shadow-2xl w-full max-w-2xl text-center relative">
+            <button id="logoutBtn" class="absolute top-4 right-4 text-gray-400 hover:text-white transition" title="Logout">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+            </button>
+            <h1 class="text-2xl md:text-3xl font-bold mb-2" data-key="goal_title">Mon objectif : Obtenir une PS5 Slim !</h1>
+            <p class="text-gray-400 mb-6" data-key="goal_subtitle">Chaque contribution m'aide à réaliser ce rêve. Merci pour votre soutien !</p>
+            <img src="https://media.direct.playstation.com/is/image/psd/3009220-PS5-Slim-disc-console-hero-and-dualsense-front" alt="PS5 Slim" class="rounded-lg mx-auto mb-6 w-full max-w-lg object-cover">
+            <div class="px-4">
+                <div class="flex justify-between items-end mb-2 text-lg">
+                    <div class="text-left">
+                        <span class="font-bold text-indigo-400" id="current-amount">$0.00</span>
+                        <span class="text-gray-400 text-sm" id="goal-amount"> / $580.56</span>
+                    </div>
+                    <span class="font-bold text-xl" id="percentage">0.0%</span>
+                </div>
+                <div class="w-full h-4 bg-gray-700 rounded-full">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-indigo-400 rounded-full transition-all duration-1000 ease-out" style="width: 0%;"></div>
+                </div>
+            </div>
+            <p class="mt-8 mb-4 font-semibold" data-key="donate_with">Faire un don avec :</p>
+            <div class="flex justify-center items-center space-x-4">
+                <button id="donatePaypal" class="bg-yellow-400 text-gray-800 font-bold py-2 px-6 rounded-lg flex items-center space-x-2 hover:bg-yellow-500 transition transform hover:scale-105">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M7.483 3.007c.055-.58.53-1.007 1.112-1.007h6.81c.582 0 1.057.428 1.112 1.007L17.13 8.24c.48.056.91.248 1.25.562.411.38.62 1.012.62 1.688 0 .9-.482 1.5-1.125 1.781.062.333.104.708.104 1.125 0 .687-.208 1.312-.625 1.687-.34.313-.77.505-1.25.563l-.615 5.232c-.055.58-.53 1.008-1.112 1.008h-4.75c-.582 0-1.057-.428-1.112-1.008L8.37 15.65c-.48-.058-.91-.25-1.25-.564-.411-.375-.625-1-.625-1.687 0-.417.042-.792.104-1.125-.643-.28-1.125-.88-1.125-1.78 0-.676.208-1.308.62-1.688.34-.314.77-.506 1.25-.562l.616-5.233zm1.334 1.008l-.563 4.792c-.229.281-.354.646-.354 1.083 0 .438.125.802.354 1.083l.563 4.792h4.375l.563-4.792c.229-.281.354-.646.354-1.083 0-.437-.125-.802-.354-1.083L15.193 4.015h-6.376z"/></svg>
+                    <span>PayPal</span>
+                </button>
+                <button id="donateCashapp" class="bg-green-500 text-white font-bold py-2 px-6 rounded-lg flex items-center space-x-2 hover:bg-green-600 transition transform hover:scale-105">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.75a1.25 1.25 0 0 1 1.25 1.25v2.5a1.25 1.25 0 1 1-2.5 0v-2.5A1.25 1.25 0 0 1 12 1.75zM8.5 6a1.25 1.25 0 1 1-2.5 0 1.25 1.25 0 0 1 2.5 0zm7 0a1.25 1.25 0 1 1-2.5 0 1.25 1.25 0 0 1 2.5 0zM5.008 8.87a.38.38 0 0 0-.373.374v.512c0 .206.167.373.373.373h13.984a.373.373 0 0 0 .373-.373v-.512a.373.373 0 0 0-.373-.374H5.008zM4.75 11.25a.75.75 0 0 0-.75.75v6a.75.75 0 0 0 .75.75h14.5a.75.75 0 0 0 .75-.75v-6a.75.75 0 0 0-.75-.75H4.75z"/></svg>
+                    <span>Cash App</span>
+                </button>
+            </div>
+            <p class="mt-8 text-sm text-gray-400" data-key="contact_prompt">Pour toute question, envoyez-moi un message :</p>
+            <a href="mailto:richelieubonte@gmail.com" class="text-indigo-400 hover:underline">richelieubonte@gmail.com</a>
+        </div>
+    </div>
+    
+    <!-- Modal Mot de passe oublié -->
+    <div id="forgotPasswordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div id="modalBackdrop" class="modal-backdrop absolute inset-0 bg-black bg-opacity-60 opacity-0"></div>
+        <div id="modalContent" class="modal-content bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-sm z-10 transform scale-95">
+            <h2 class="text-2xl font-bold mb-4 text-center" data-key="reset_password_title">Réinitialiser le mot de passe</h2>
+            <p class="text-gray-400 mb-6 text-center text-sm" data-key="reset_password_prompt">Entrez votre email et nous vous enverrons un lien pour réinitialiser votre mot de passe.</p>
+            <form id="forgotPasswordForm">
+                <input type="email" id="resetEmail" placeholder="Email" required class="bg-gray-700 text-white border-gray-600 border p-3 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                <button type="submit" id="resetPasswordBtn" class="w-full mt-6 rounded-md bg-indigo-600 text-white font-bold uppercase py-3 transform hover:bg-indigo-700 transition min-w-[150px] h-[48px] flex justify-center items-center">
+                    <span class="btn-text" data-key="reset_password_btn">Envoyer le lien</span>
+                    <span class="loader hidden"></span>
+                </button>
+                <button type="button" id="closeModalBtn" class="w-full mt-2 rounded-md bg-gray-600 text-white font-bold uppercase py-3 transform hover:bg-gray-700 transition" data-key="cancel_btn">Annuler</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Notifications (Toast) -->
+    <div id="error-toast" class="toast bg-red-600"><p id="error-message"></p></div>
+    <div id="success-toast" class="toast bg-green-600"><p id="success-message"></p></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDQPdQFdFFk4s21O1-rFa6QvaeZUIGRutM",
+            authDomain: "level-up-ia-bef78.firebaseapp.com",
+            projectId: "level-up-ia-bef78",
+            storageBucket: "level-up-ia-bef78.firebasestorage.app",
+            messagingSenderId: "1048725168557",
+            appId: "1:1048725168557:web:ac58365a74f9582856c124",
+            measurementId: "G-PE5HD66761"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentScreen = 'splash-screen';
+        let currentUser = null;
+        let unsubscribeCampaign;
+        let currentLanguage = 'fr';
+
+        const translations = {
+            fr: { choose_language: "Choisissez votre langue", create_account: "Créer un compte", or_email_signup: "ou utilisez votre email pour l'inscription", signup_btn: "S'inscrire", login_title: "Se connecter", or_email_login: "ou utilisez votre compte", forgot_password: "Mot de passe oublié ?", login_btn: "Connexion", welcome_back: "Content de vous revoir !", login_prompt: "Pour rester connecté avec nous, veuillez vous connecter avec vos informations personnelles", login_btn_alt: "Connexion", hello_friend: "Bonjour, l'ami !", signup_prompt: "Entrez vos coordonnées et commencez votre voyage avec nous", signup_btn_alt: "S'inscrire", about_you: "Parlez-nous de vous", firstname: "Prénom", lastname: "Nom", age: "Âge", gender: "Sexe", select_gender: "Sélectionnez votre sexe", male: "Homme", female: "Femme", other: "Autre", continue_btn: "Continuer", trust_us: "Faites-nous confiance", terms_text: "En continuant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité. Nous protégeons vos données.", agree_btn: "Oui, je suis d'accord", goal_title: "Mon objectif : Obtenir une PS5 Slim !", goal_subtitle: "Chaque contribution m'aide à réaliser ce rêve. Merci pour votre soutien !", donate_with: "Faire un don avec :", contact_prompt: "Pour toute question, envoyez-moi un message :", confirm_password: "Confirmez le mot de passe", password_mismatch: "Les mots de passe ne correspondent pas.", donation_success: "Merci pour votre don !", reset_password_title: "Réinitialiser le mot de passe", reset_password_prompt: "Entrez votre email et nous vous enverrons un lien pour réinitialiser votre mot de passe.", reset_password_btn: "Envoyer le lien", cancel_btn: "Annuler", password_reset_success: "Email de réinitialisation envoyé ! Vérifiez votre boîte de réception.", "auth/invalid-email": "L'adresse e-mail n'est pas valide.", "auth/user-not-found": "Aucun utilisateur trouvé avec cet e-mail.", "auth/wrong-password": "Mot de passe incorrect.", "auth/email-already-in-use": "Cet e-mail est déjà utilisé par un autre compte.", "auth/weak-password":"Le mot de passe doit contenir au moins 6 caractères.", "auth/too-many-requests": "Accès temporairement désactivé. Réessayez plus tard.", default_error: "Une erreur est survenue. Veuillez réessayer." },
+            en: { confirm_password: "Confirm Password", password_mismatch: "Passwords do not match.", donation_success: "Thank you for your donation!", reset_password_title: "Reset Password", reset_password_prompt: "Enter your email and we'll send you a link to reset your password.", reset_password_btn: "Send Link", cancel_btn: "Cancel", password_reset_success: "Password reset email sent! Check your inbox.", "auth/invalid-email": "The email address is not valid.", "auth/user-not-found": "No user found with this email.", "auth/wrong-password": "Incorrect password.", "auth/email-already-in-use": "This email is already in use by another account.", "auth/weak-password":"Password should be at least 6 characters.", "auth/too-many-requests": "Access temporarily disabled. Try again later.", default_error: "An error occurred. Please try again." },
+            es: { confirm_password: "Confirmar contraseña", password_mismatch: "Las contraseñas no coinciden.", donation_success: "¡Gracias por tu donación!", reset_password_title: "Restablecer contraseña", reset_password_prompt: "Introduce tu correo y te enviaremos un enlace para restablecer tu contraseña.", reset_password_btn: "Enviar enlace", cancel_btn: "Cancelar", password_reset_success: "¡Correo de restablecimiento enviado! Revisa tu bandeja de entrada.", "auth/invalid-email": "La dirección de correo electrónico no es válida.", "auth/user-not-found": "No se encontró ningún usuario con este correo electrónico.", "auth/wrong-password": "Contraseña incorrecta.", "auth/email-already-in-use": "Este correo electrónico ya está en uso por otra cuenta.", "auth/weak-password":"La contraseña debe tener al menos 6 caracteres.", "auth/too-many-requests": "Acceso deshabilitado temporalmente. Inténtalo de nuevo más tarde.", default_error: "Ocurrió un error. Inténtalo de nuevo." },
+            ar: { confirm_password: "تأكيد كلمة المرور", password_mismatch: "كلمات المرور غير متطابقة.", donation_success: "شكرا لك على تبرعك!", reset_password_title: "إعادة تعيين كلمة المرور", reset_password_prompt: "أدخل بريدك الإلكتروني وسنرسل لك رابطًا لإعادة تعيين كلمة المرور الخاصة بك.", reset_password_btn: "إرسال الرابط", cancel_btn: "إلغاء", password_reset_success: "تم إرسال بريد إعادة تعيين كلمة المرور! تحقق من بريدك الوارد.", "auth/invalid-email": "عنوان البريد الإلكتروني غير صالح.", "auth/user-not-found": "لم يتم العثور على مستخدم بهذا البريد الإلكتروني.", "auth/wrong-password": "كلمة مرور غير صحيحة.", "auth/email-already-in-use": "هذا البريد الإلكتروني مستخدم بالفعل من قبل حساب آخر.", "auth/weak-password":"يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.", "auth/too-many-requests": "تم تعطيل الوصول مؤقتًا. حاول مرة أخرى لاحقًا.", default_error: "حدث خطأ. يرجى المحاولة مرة أخرى." },
+            ln: { confirm_password: "Bobelela mot de passe", password_mismatch: "Ba mots de passe ekokani te.", donation_success: "Matondi mpo na don na yo!", reset_password_title: "Changer mot de passe", reset_password_prompt: "Komá email na yo mpe tokotindela yo lien mpo na kobongola mot de passe.", reset_password_btn: "Tinda lien", cancel_btn: "Zongisa", password_reset_success: "Email ya changement ya mot de passe etindami! Tala na boîte na yo.", "auth/invalid-email": "Email eza malamu te.", "auth/user-not-found": "Moto na email oyo aza te.", "auth/wrong-password": "Mot de passe eza malamu te.", "auth/email-already-in-use": "Email oyo esalelami déjà.", "auth/weak-password":"Mot de passe esengeli kozala na bilembo 6 to koleka.", "auth/too-many-requests": "Bokoti ekangami. Meka lisusu sima.", default_error: "Likambo moko esalami. Meka lisusu." },
+            ht: { confirm_password: "Konfime modpas", password_mismatch: "Modpas yo pa matche.", donation_success: "Mèsi pou don ou!", reset_password_title: "Reyajiste Modpas", reset_password_prompt: "Antre imel ou epi n ap voye yon lyen pou ou pou reyajiste modpas ou.", reset_password_btn: "Voye Lyen", cancel_btn: "Anile", password_reset_success: "Imèl reyajiste modpas la voye! Tcheke bwat resepsyon ou.", "auth/invalid-email": "Adrès imel la pa valab.", "auth/user-not-found": "Pa gen itilizatè ki jwenn ak imèl sa a.", "auth/wrong-password": "Modpas la pa kòrèk.", "auth/email-already-in-use": "Imèl sa a deja itilize pa yon lòt kont.", "auth/weak-password":"Modpas la dwe gen omwen 6 karaktè.", "auth/too-many-requests": "Aksè a tanporèman enfim. Eseye ankò pita.", default_error: "Yon erè te fèt. Tanpri eseye ankò." }
+        };
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                const translationSet = translations[lang] || translations.fr;
+                if (translationSet[key]) el.textContent = translationSet[key];
+            });
+            document.querySelectorAll('[data-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-placeholder');
+                const translationSet = translations[lang] || translations.fr;
+                if (translationSet[key]) el.placeholder = translationSet[key];
+            });
+        }
+        window.selectLanguage = setLanguage;
+
+        function showScreen(screenId) {
+            if (currentScreen === screenId) return;
+            const oldScreen = document.getElementById(currentScreen);
+            const newScreen = document.getElementById(screenId);
+            if(oldScreen) oldScreen.classList.add('hidden');
+            if(newScreen) newScreen.classList.remove('hidden');
+            currentScreen = screenId;
+        }
+
+        function showToast(id, message, duration = 4000) {
+            const toast = document.getElementById(id);
+            const msgEl = toast.querySelector('p');
+            msgEl.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), duration);
+        }
+
+        function translateFirebaseError(errorCode) {
+            const translationSet = translations[currentLanguage] || translations.fr;
+            return translationSet[errorCode] || translationSet.default_error;
+        }
+
+        function setButtonLoading(button, isLoading) {
+            const text = button.querySelector('.btn-text');
+            const loader = button.querySelector('.loader');
+            if (isLoading) {
+                button.disabled = true;
+                text.classList.add('hidden');
+                loader.classList.remove('hidden');
+            } else {
+                button.disabled = false;
+                text.classList.remove('hidden');
+                loader.classList.add('hidden');
+            }
+        }
+
+        function updateCampaignUI(data) {
+            const { currentAmount = 0, goalAmount = 580.56 } = data || {};
+            const percentage = Math.min((currentAmount / goalAmount) * 100, 100);
+            document.getElementById('current-amount').textContent = `$${currentAmount.toFixed(2)}`;
+            document.getElementById('goal-amount').textContent = ` / $${goalAmount.toFixed(2)}`;
+            document.getElementById('percentage').textContent = `${percentage.toFixed(1)}%`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+        }
+
+        function subscribeToCampaign() {
+            if (unsubscribeCampaign) unsubscribeCampaign();
+            unsubscribeCampaign = onSnapshot(doc(db, "campaigns", "ps5-slim"), (doc) => {
+                updateCampaignUI(doc.exists() ? doc.data() : null);
+            });
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            if (user) {
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (userDoc.exists() && userDoc.data().termsAccepted) {
+                    showScreen('home-screen');
+                    subscribeToCampaign();
+                } else {
+                     showScreen('user-info-screen');
+                }
+            } else {
+                if (unsubscribeCampaign) unsubscribeCampaign();
+                if(currentScreen !== 'splash-screen' && currentScreen !== 'language-screen') {
+                   showScreen('language-screen');
+                }
+            }
+        });
+
+        async function handleProviderLogin(provider) {
+            try { await signInWithPopup(auth, provider); }
+            catch (error) { showToast('error-toast', translateFirebaseError(error.code)); }
+        }
+        
+        async function handleDonation(amount) {
+            if (!currentUser) return;
+            const campaignRef = doc(db, "campaigns", "ps5-slim");
+            try {
+                await updateDoc(campaignRef, { currentAmount: increment(amount) });
+                showToast('success-toast', translations[currentLanguage].donation_success);
+            } catch (error) {
+                if (error.code === 'not-found') {
+                    await setDoc(campaignRef, { goalAmount: 580.56, currentAmount: amount });
+                    showToast('success-toast', translations[currentLanguage].donation_success);
+                } else { showToast('error-toast', translateFirebaseError(error.code)); }
+            }
+        }
+        
+        const modal = document.getElementById('forgotPasswordModal');
+        const modalBackdrop = document.getElementById('modalBackdrop');
+        const modalContent = document.getElementById('modalContent');
+        
+        function showForgotPasswordModal() {
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalBackdrop.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function hideForgotPasswordModal() {
+            modalBackdrop.classList.add('opacity-0');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => { if (!currentUser) showScreen('language-screen'); }, 6000);
+
+            const container = document.getElementById('auth-container');
+            document.getElementById('signUp').addEventListener('click', () => container.classList.add('right-panel-active'));
+            document.getElementById('signIn').addEventListener('click', () => container.classList.remove('right-panel-active'));
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => setTimeout(() => showScreen('auth-screen'), 300));
+            });
+
+            const signUpForm = document.getElementById('signUpForm');
+            const signUpBtn = document.getElementById('signUpBtn');
+            signUpForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                setButtonLoading(signUpBtn, true);
+                const email = document.getElementById('signUpEmail').value;
+                const password = document.getElementById('signUpPassword').value;
+                const confirmPassword = document.getElementById('signUpPasswordConfirm').value;
+                if (password !== confirmPassword) {
+                    showToast('error-toast', translations[currentLanguage].password_mismatch);
+                    setButtonLoading(signUpBtn, false);
+                    return;
+                }
+                try {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                } catch (error) {
+                    showToast('error-toast', translateFirebaseError(error.code));
+                } finally {
+                    setButtonLoading(signUpBtn, false);
+                }
+            });
+            
+            const signInForm = document.getElementById('signInForm');
+            const signInBtn = document.getElementById('signInBtn');
+            signInForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                setButtonLoading(signInBtn, true);
+                const email = document.getElementById('signInEmail').value;
+                const password = document.getElementById('signInPassword').value;
+                try {
+                    await signInWithEmailAndPassword(auth, email, password);
+                } catch (error) {
+                    showToast('error-toast', translateFirebaseError(error.code));
+                } finally {
+                    setButtonLoading(signInBtn, false);
+                }
+            });
+
+            const googleProvider = new GoogleAuthProvider();
+            const facebookProvider = new FacebookAuthProvider();
+            ['googleSignIn', 'googleSignUp', 'facebookSignIn', 'facebookSignUp'].forEach(id => {
+                document.getElementById(id).addEventListener('click', (e) => {
+                    const provider = id.includes('google') ? googleProvider : facebookProvider;
+                    handleProviderLogin(provider);
+                });
+            });
+
+            document.getElementById('userInfoForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!currentUser) return;
+                const userData = {
+                    firstName: document.getElementById('firstName').value,
+                    lastName: document.getElementById('lastName').value,
+                    age: document.getElementById('age').value,
+                    gender: document.getElementById('gender').value,
+                };
+                try {
+                    await setDoc(doc(db, "users", currentUser.uid), userData, { merge: true });
+                    showScreen('terms-screen');
+                } catch (error) { showToast('error-toast', translateFirebaseError(error.code)); }
+            });
+            
+            document.getElementById('agreeButton').addEventListener('click', async () => {
+                 if (!currentUser) return;
+                 try {
+                    await setDoc(doc(db, "users", currentUser.uid), { termsAccepted: true }, { merge: true });
+                    // No need to call showScreen, onAuthStateChanged will handle it
+                 } catch(error) { showToast('error-toast', translateFirebaseError(error.code)); }
+            });
+
+            document.getElementById('donatePaypal').addEventListener('click', () => handleDonation(10.00));
+            document.getElementById('donateCashapp').addEventListener('click', () => handleDonation(10.00));
+            
+            // Logout Button
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                try {
+                    await signOut(auth);
+                } catch(error) {
+                    showToast('error-toast', translateFirebaseError(error.code));
+                }
+            });
+
+            // Forgot Password Modal Logic
+            document.getElementById('forgotPasswordLink').addEventListener('click', (e) => {
+                e.preventDefault();
+                showForgotPasswordModal();
+            });
+            document.getElementById('closeModalBtn').addEventListener('click', hideForgotPasswordModal);
+            modalBackdrop.addEventListener('click', hideForgotPasswordModal);
+            
+            const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+            const resetPasswordBtn = document.getElementById('resetPasswordBtn');
+            forgotPasswordForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                setButtonLoading(resetPasswordBtn, true);
+                const email = document.getElementById('resetEmail').value;
+                try {
+                    await sendPasswordResetEmail(auth, email);
+                    hideForgotPasswordModal();
+                    showToast('success-toast', translations[currentLanguage].password_reset_success);
+                } catch (error) {
+                    showToast('error-toast', translateFirebaseError(error.code));
+                } finally {
+                    setButtonLoading(resetPasswordBtn, false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
